@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" width="680" height="250" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Most next steps in a new intrusion were never seen</title>
+  <desc id="d">Share of held-out transitions, 33 incident groups held out one at a time. Exact technique (829 transitions): Pair seen in training 9.8%, New pair (both techniques known) 55.7%, Technique never seen 34.5%. Parent technique (786 transitions): Pair seen in training 22.1%, New pair (both techniques known) 63.4%, Technique never seen 14.5%.</desc>
+  <text x="24" y="36" font-size="19" font-weight="650" fill="#E8E0D5">Most next steps in a new intrusion were never seen</text>
+  <text x="24" y="57" font-size="13" fill="#9A9A9A">Share of held-out transitions, 33 incident groups held out one at a time</text>
+  <g font-size="12" fill="#C9C2B8">
+    <rect x="24" y="75" width="12" height="12" rx="3" fill="#F76E25"/>
+    <text x="42" y="85">Pair seen in training</text>
+    <rect x="192" y="75" width="12" height="12" rx="3" fill="#9A9A9A"/>
+    <text x="210" y="85">New pair (both techniques known)</text>
+    <rect x="458" y="75" width="12" height="12" rx="3" fill="#5C5C5C"/>
+    <text x="476" y="85">Technique never seen</text>
+  </g>
+
+  <!-- x=152 to 656, (504 - 2 gaps of 2) / 100 = 5 px/%. Row tops = 112 + 66i. -->
+  <text x="24" y="132" font-size="12.5" fill="#C9C2B8">Exact technique</text>
+  <text x="24" y="149" font-size="11" fill="#8A8A8A">(829 transitions)</text>
+  <path d="M152 112 H201 V160 H152 Z" fill="#F76E25"/>
+  <path d="M203 112 H481.5 V160 H203 Z" fill="#9A9A9A"/>
+  <path d="M483.5 112 H652 a4 4 0 0 1 4 4 V156 a4 4 0 0 1 -4 4 H483.5 Z" fill="#5C5C5C"/>
+  <text x="24" y="198" font-size="12.5" fill="#C9C2B8">Parent technique</text>
+  <text x="24" y="215" font-size="11" fill="#8A8A8A">(786 transitions)</text>
+  <path d="M152 178 H262.5 V226 H152 Z" fill="#F76E25"/>
+  <path d="M264.5 178 H581.5 V226 H264.5 Z" fill="#9A9A9A"/>
+  <path d="M583.5 178 H652 a4 4 0 0 1 4 4 V222 a4 4 0 0 1 -4 4 H583.5 Z" fill="#5C5C5C"/>
+  <g font-size="13" font-weight="650" text-anchor="middle" fill="#1A1A1A">
+    <text x="176.5" y="140.5">9.8%</text>
+    <text x="342.25" y="140.5">55.7%</text>
+    <text x="569.75" y="140.5" fill="#E8E0D5">34.5%</text>
+    <text x="207.25" y="206.5">22.1%</text>
+    <text x="423" y="206.5">63.4%</text>
+    <text x="619.75" y="206.5" fill="#E8E0D5">14.5%</text>
+  </g>
+</svg>
