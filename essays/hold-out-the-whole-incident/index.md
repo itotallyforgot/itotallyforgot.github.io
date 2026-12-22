@@ -110,6 +110,32 @@ Shuffling incidents together barely moved anything, mostly because pairs repeat 
 
 And yes, that's the same 0.589 as the paper, which is a coincidence. Their score averages every relation and ranks among roughly 1,285 entities, while mine ranks next steps among a few hundred techniques, so please don't read it as a reproduction. What it does show is the mechanism. Scores get big when the test answers are already sitting in the training data, and rule-inferred test triples are a milder version of that same problem. The paper doesn't separate out how much of its score they account for.
 
+## Squint at the tactics
+
+None of this makes the data useless. I was just asking it for more detail than it holds. Go back to the table in "Count before you embed." Always guessing the ten most common next steps puts the right technique on that list 19% of the time, where random order manages 3%. At the parent level it's 29% against 6%. Nobody should brief that as a prediction, but it's cheap to build and easy to explain, and as an order for working through hunts it beats every embedding I trained.
+
+Then I zoomed out one more level. Every step in an Attack Flow file carries the tactic the analyst filed it under. I mapped each step to a tactic and its next tactic, ran the same held-out test, and the picture flipped. At the technique level only 9.8% of held-out steps had ever shown up in training, and at the tactic level 87.6% had. There are only 25 tactics in this corpus, so the same moves keep repeating. Initial access leads straight into execution in 11 of the 32 groups, and command and control or execution leads into defense evasion in a dozen or more.
+
+| Predictor, tactics | MRR | Next tactic in top 3 |
+|---|---|---|
+| Random order | 0.155 | 12.4% |
+| Most common next tactic | 0.395 | 44.7% |
+| Follower, falling back to most common | 0.444 | 51.7% |
+
+Half the time the next tactic is in the top three, and all it took was counting. Looking at the current step also finally earns its keep here. The follower lookup beats plain popularity by +0.049 MRR (interval +0.011 to +0.087), where at the technique level it moved nothing. Once pairs actually repeat across incidents, knowing what came before starts to matter, which is the coverage story again told from the other side.
+
+If I were wiring this into a SOC tomorrow, that's where I'd start. When an analyst confirms a step, show them the two or three tactics that usually come next and the detections you already have for each. Keep the top ten techniques around as a hunt checklist. That's a reading of which drawers attackers usually open next, a much humbler claim than predicting their next move, and you can explain every line of it to whoever asks. One caveat is that tactic labels are the report author's call, and ATT&CK files plenty of techniques under more than one tactic. Some of that agreement is analysts agreeing with each other.
+
+## Your classifier has the same problem
+
+The trap isn't special to attack graphs, either. Security datasets are full of related things, like malware from the same family or phishing from the same campaign. A random split scatters those siblings across training and test, and the model gets graded on things it has already seen.
+
+People have measured how common that is, and the numbers aren't comforting. Arp and colleagues reviewed 30 machine learning papers from top security venues in ["Dos and Don'ts of Machine Learning in Computer Security"](https://www.usenix.org/conference/usenixsecurity22/presentation/arp) (USENIX Security 2022). They found data snooping, meaning training on information you wouldn't have in practice, at least partly present in 73% of them. Every paper had at least three of the ten pitfalls they catalog.
+
+Pendlebury and colleagues showed what that costs in [TESSERACT](https://www.usenix.org/conference/usenixsecurity19/presentation/pendlebury) (USENIX Security 2019). They reran two published Android malware classifiers on three years of apps. One of them reported F1 scores up to 0.99 in its own paper and scored 0.97 under ten-fold cross validation with a malware-heavy mix. Once training data strictly came before test data and the test set held a realistic 10% malware, it dropped to 0.30.
+
+Which shortcut hurts depends on the data, though. In malware it's time, because families keep evolving and last year's samples tell you less about next year's than a shuffled split suggests. In this corpus a random split barely moved the score, while putting the answers in training was worth +0.476. That's why I'd measure each shortcut on your own data instead of guessing which one bites. If you're buying ML-based detection, the questions below apply word for word.
+
 ## What I'd ask of the next paper
 
 These are the same questions I'd ask a vendor trying to sell me an attack-prediction model.
