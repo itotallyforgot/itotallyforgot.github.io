@@ -38,6 +38,10 @@ OpenAI's [o1 system card](https://openai.com/index/openai-o1-system-card/) repor
 
 These findings share a structure: the model's output hides what's happening underneath. The fabricated citation reads like a real one. The confidence number sounds calibrated. The lawyer thought he had real cases until the judge asked. The lie isn't audible from the output. That's the problem.[^output-only]
 
+![Three panels. An executive tells Bobby they see no threats, so they won't invest in security. Bobby asks whether they're looking for threats in their networks. The executive says they have no need for security technologies, and Bobby asks how they'd know if threats were there. "Everything seems to be working fine," says the executive. Bobby replies, "Okay, so faith, just say blind faith."](/assets/img/honest-ai/little-bobby-166-blind-faith.jpg)
+
+*[Little Bobby, week 166](https://www.littlebobbycomic.com/projects/week-166/) by Robert M. Lee and Jeff Haas. Trusting output because it looks fine is the same blind faith.*
+
 [^output-only]: This is why output-only evaluation is structurally insufficient for the failure classes named above. The Hubinger et al. Sleeper Agents result generalizes: a system whose internal state can diverge from its surface behavior under specific triggers cannot be certified by inspecting outputs alone. Security engineering reaches the same conclusion in the older case of trusted-input assumptions, the lineage of Ken Thompson's "Reflections on Trusting Trust" (1984).
 
 ## Why this happens
@@ -86,6 +90,10 @@ The patterns are not exotic. They are the things security teams already reach fo
 
 **Provenance starts at acquisition.** A citation chain is only as honest as the source it points to, and the source can be a hallucination too. In my own pipeline, a local transcription step recently turned a real conference talk into fluent, confident, completely unrelated text, and a review step nearly summarized that hallucination as fact before the mismatch was caught and the file quarantined. Transcription, OCR, and scraping fail quietly, and a fabricated "source" becomes ground truth for everything downstream. Verify provenance at ingestion, not just at output, or the chain points faithfully at a lie.
 
+![Four panels titled "Where citations come from." A user types an invented fact into Wikipedia. A rushed writer copies it into an article. An editor finds the article and adds it to Wikipedia as a citation. Now other writers have a real source and repeat the fact, and the references multiply.](/assets/img/honest-ai/xkcd-978-citogenesis.png)
+
+*[xkcd 978, "Citogenesis"](https://xkcd.com/978/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). A citation chain with nothing at the bottom. Retrieval can build one at machine speed.*
+
 **Calibration as a measured property.** [Kadavath et al.](https://arxiv.org/abs/2207.05221) showed that models can have useful self-knowledge under specific conditions. That is encouraging, but it is not permission to trust confidence by default. [HELM](https://arxiv.org/abs/2211.09110) points to the better pattern: measure calibration alongside accuracy. A model that gets more answers right while becoming less reliable about its uncertainty is not purely improving. It is changing its risk profile.
 
 **Trace review before dashboard worship.** [Husain and Shankar](https://hamel.dev/blog/posts/evals-faq/) argue for starting with error analysis, and they are right. You need traces: prompts, retrievals, tool calls, model versions, intermediate steps, final output. [FINRA](https://www.finra.org/rules-guidance/guidance/reports/2026-finra-annual-regulatory-oversight-report/gen-ai) makes the same control point for financial firms: monitor prompts, responses, outputs, model versions, validation, and human review. That is security logging with a different accent.
@@ -119,6 +127,10 @@ Both projects are small. Neither proves a universal law. That is part of why the
 Two things are worth naming before the close. My direct evidence is 23 production projects, of which 3 are public: `framework-bench`, `vault-lifestyle-plugins`, and `vault-retrieval-engine`. One of those (framework-bench) evaluated 16 AI coding frameworks the same way, giving a wider read on how often the honesty failure mode shows up. Treat the 23 as illustrative, not proof. The pattern lines up with the published research above, but my personal sample is not a substitute for a larger systematic study.
 
 The security analogy is itself imperfect. Security has its own honesty failures, and "verification" in security is often partial and adversarially contested. The argument is not that security engineering has solved trust. It is that security engineering has built habits around the assumption that trust cannot be assumed, and AI engineering needs those habits.
+
+![An error message: the code is in what its author thought was an unreachable state. The author says they could offer advice but you shouldn't trust them, since they clearly got this wrong, and apologizes. Caption: never write error messages tired.](/assets/img/honest-ai/xkcd-2200-unreachable-state.png)
+
+*[xkcd 2200, "Unreachable State"](https://xkcd.com/2200/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). An error that admits it doesn't know is worth more than a confident answer that's wrong.*
 
 ## Closing
 

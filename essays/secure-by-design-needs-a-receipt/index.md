@@ -57,6 +57,10 @@ The gap is that these pieces have not been joined into a common OSS workflow for
 
 That is the missing category: older security muscle packaged at the exact point where AI turns intent into code.
 
+![Two developers at a laptop. One says that someday programs will write themselves from a comprehensive and precise specification. The other asks what the industry calls a specification precise enough to generate a program. The answer is code.](/assets/img/secure-by-design-needs-a-receipt/commitstrip-precise-spec.jpg)
+
+*["A very comprehensive and precise spec"](https://www.commitstrip.com/en/2016/08/25/a-very-comprehensive-and-precise-spec/) by CommitStrip, used under its non-commercial licence. Once AI writes the code, the decisions live in the spec, so that's where the receipt has to start.*
+
 ## The decision under the bug
 
 Most production vulnerabilities are downstream of an earlier design decision.
@@ -178,6 +182,10 @@ The same principle applies to signing. A signature binds the frozen packet diges
 
 Rerunning a prompt is not provenance. It is a fresh dice roll wearing a lab coat.
 
+![A function named getRandomNumber that returns 4, with the comments "chosen by fair dice roll" and "guaranteed to be random."](/assets/img/secure-by-design-needs-a-receipt/xkcd-221-random-number.png)
+
+*[xkcd 221, "Random Number"](https://xkcd.com/221/) by Randall Munroe, licensed [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/). Deterministic to a fault, which is exactly what you want from a verifier.*
+
 ## The scanner still belongs
 
 Scanners are useful. They are also late.
@@ -251,6 +259,10 @@ The whole demo runs with networking disabled. The CI test that enforces this is 
 The initial release is intentionally small: six categories, two internal decision spines, four built-in checks, and one demo archetype. The point is a credible thread through one engineering practice: guided security design before implementation, followed by a signed packet and enforceable gates. The roadmap covers a full PR review gate, a design-to-PR review chain, multiple archetypes, and parallel category-pack agents for later versions.
 
 I have not reviewed every commercial AppSec platform. SD Elements, IriusRisk, and similar tools work near this space. The gap I care about is narrower: a guided tool that can help the developer produce a repo-native signed decision artifact before implementation and enforce it in CI.
+
+![Three panels titled "How standards proliferate." There are 14 competing standards. Two people decide to develop one universal standard that covers everyone's use cases. Soon there are 15 competing standards.](/assets/img/secure-by-design-needs-a-receipt/xkcd-927-standards.png)
+
+*[xkcd 927, "Standards"](https://xkcd.com/927/) by Randall Munroe, licensed [CC BY-NC 2.5](https://creativecommons.org/licenses/by-nc/2.5/). I know how one more tool in this space looks. The case for it is that it connects the pieces already listed above.*
 
 The research does not support panic. It supports humility.
 
