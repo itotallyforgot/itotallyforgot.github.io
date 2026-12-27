@@ -96,7 +96,7 @@ The number I care about most is the gap between the two splits, since both came 
 
 The retrained model landed at 41.4% on the random split, nowhere near the paper's 63.7% and right on top of the longest-history counter at 41.7%. More on that gap in a minute.
 
-Keep the twins together and it fell to 24.0%, a 17.4-point drop, which is the counter's drop almost to the decimal. The follower lookup, one of the simplest things on the table, finished ahead of it at 26.4%. That's a small gap. A paired test on the 1,344 test steps puts it at p = 0.04, but that test treats every step as independent, and steps from the same lifecycle aren't, so I'd call it a tie the model didn't win. Exact ID and the cosine rule agreed within a tenth of a point on both splits, so the scoring question doesn't change anything here.
+Keep the twins together and it fell to 24.0%, a 17.4-point drop, which is the counter's drop almost to the decimal. The follower lookup, one of the simplest things on the table, finished ahead of it at 26.4%. That's a small gap. A paired test on the 1,344 test steps puts it at p = 0.04. That test treats every step as independent, and steps from the same lifecycle aren't, so I reran it resampling whole families of related lifecycles instead of single steps. The follower still came out about 2 points ahead (p = 0.03). It's a small edge, and it held up. Exact ID and the cosine rule agreed within a tenth of a point on both splits, so the scoring question doesn't change anything here.
 
 When I sorted the random run by whether a test step's lifecycle had a twin in training, it was pretty clear where the score came from. On twin steps the model got 85.7% and the counter 81.2%. On everything else the model got 23.9%, the counter 26.1% and the follower 28.8%. All of the model's edge was in lifecycles it had already read.
 
@@ -125,7 +125,7 @@ The first is their split file. The paper says 450 lifecycles went to training an
 
 The second is the lifecycle count. The paper's 450 and 150 add up to 600, and the file in their repository has 694. Nobody says which 94 are extra or why, and the answer pushes the number in different directions. If they took duplicates out before splitting, their test had fewer twins than mine, which makes 63.7% even harder to explain. If they dropped very short or very long lifecycles, the mix of easy and hard steps changes in a way I can't predict from here. And if the file just grew after the paper was written, there's no picking their 600 back out of it. Every guess at which 94 to drop gives a different number, and none of them would be theirs.
 
-I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, inference and scoring and got 42%, and for 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
+I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, inference and scoring and got 42%, with error bars that stop under 49% even when I resample whole lifecycle families. For 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
 
 None of this touches the twin result for my retrain, though. The drop from 41% to 24% happens inside one kitchen, with the same model, settings and scorer, and only the split changed. If my setup were broken it would flatten both puddings, not just the one where the twins were kept apart. What it can't tell you is how their 63.7% model would do. That model would have to be much better on the second pile than mine, and a model like that should lose less when the twins are kept apart. I'd like to see that run, and it's on my list of questions below.
 
@@ -168,7 +168,7 @@ These lifecycles are technique lists that MITREtrieval extracted from written th
 
 My splits aren't theirs. I can say a random split of the released file puts 31% of test steps in a lifecycle training has already seen. I can't say their split did. The retrain is one seed. It matches their released settings, inference and scoring and still lands more than 20 points under their reported score, and "Mind the gap" is as far as I could chase that. <!-- [6f] add the prompt here once the rerun lands. --> The comparison inside the same pipeline is the part I'd stand behind.
 
-Keeping twins together only catches exact copies. Lifecycles one technique apart still land on both sides, which is why the coverage table still shows 10.7% of grouped test steps with their whole history and answer in training. If anything, that makes 24% generous.
+Keeping twins together only catches exact copies, so I also chained lifecycles one technique apart into families and held each family out together. It barely moved anything. The counters shifted by under a point, and on the twins-kept-together run the model did no better on lifecycles with no close neighbor in training (24.3%) than it did overall. The 10.7% in the coverage table is mostly shared openings, the same first few techniques turning up at the start of unrelated lifecycles.
 
 The released lifecycle file sits in the alert-correlation half of their repository, and their prediction scripts read split files that aren't published, so I'm assuming this file is what the prediction model trained on.
 
