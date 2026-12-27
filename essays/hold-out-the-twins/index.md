@@ -13,7 +13,9 @@ LANCE, from Lin and colleagues in *IEEE Transactions on Machine Learning in Comm
 
 The second half takes the techniques seen so far and predicts the next one. A Gemma 3-4B model with a LoRA adapter gets it right 63.7% of the time on the first guess and 75.3% within three. The paper reports no counting baseline for that task. Credit where it's due, though: the authors published their code and their lifecycle file, which the last paper didn't. So I could run the same checks on their data that I ran on Attack Flow.
 
-The short version is that the model probably does beat counting on this data, by a much wider margin than the embeddings managed last time. The catch is the best counter. It loses almost half its score once identical lifecycles stop landing on both sides of the split, and the paper doesn't say how the model holds up under the same test. [6d: one sentence on what the retrain showed.]
+The short version is that the model probably does beat counting on this data, by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test. [6d: one sentence on what the retrain showed.]
+
+The piece that held up best was the plainest one, a table of what usually follows what. By the end of this I'd gotten more interested in that table as a way to decide which quiet alerts deserve a second look than as a way to predict anything, and that's where this series is headed next.
 
 ## Double, double
 
@@ -59,6 +61,8 @@ Now look at the right-hand columns. Keep the twins together and the longest-hist
 
 63.7% beats 41.7%, fine. The open question is how much of the 63.7% is the same recognition trick, and a random split can't tell you.
 
+Hang on to that follower result, by the way. Two-step knowledge carrying over to intrusions you've never seen is the one thing in this whole series that has held up both times, and I'll come back to it at the end.
+
 ## Close enough for government work
 
 LANCE's code grades on close enough. According to the paper, exact match decides whether a predicted technique is right. The scoring script in their repository embeds the predicted string and the true label with a small sentence encoder (all-MiniLM-L6-v2) and counts a hit when the cosine similarity is at least 0.90. Labels look like `T1566:Phishing for system access`, an ATT&CK ID plus a short description.
@@ -67,7 +71,7 @@ I wanted to know whether that rule inflates scores, so I tested it on every pair
 
 The answer is mostly no, which is to their credit. None of the 11,026 pairs of different labels reach 0.90. On clean output, guessing the wrong technique never scores as right. I rescored the counters both ways, and the cosine rule gave exactly the exact-match numbers.
 
-The catch is what the encoder is reading. Swap in the next technique's ID and keep the description, and 147 of 148 labels still pass. Keep the ID and drop the description, and the average cosine falls to 0.40. The scorer grades the description and barely notices the ID. A fine-tuned model that learned the label strings won't exploit that. A model that writes the right description under the wrong ID gets full credit for an answer an analyst couldn't use.
+What the encoder actually reads is another story. Swap in the next technique's ID and keep the description, and 147 of 148 labels still pass. Keep the ID and drop the description, and the average cosine falls to 0.40. The scorer grades the description and barely notices the ID. A fine-tuned model that learned the label strings won't exploit that. A model that writes the right description under the wrong ID gets full credit for an answer an analyst couldn't use.
 
 The descriptions themselves are also generated, and some are wrong. All 184 rows for T1105 describe it as "Exfiltrate data from compromised system." In ATT&CK, T1105 is Ingress Tool Transfer, which is bringing tools in, the opposite direction. A grader that reads the description is grading against text that can disagree with ATT&CK.
 
@@ -75,7 +79,7 @@ The descriptions themselves are also generated, and some are wrong. All 184 rows
 
 *[xkcd 937, "TornadoGuard"](https://xkcd.com/937/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). Four stars for everything except the one job it has. A scorer that reads the description can do the same to a technique ID.*
 
-## The proof of the pudding
+## The pudding: proofed
 
 The proof of the pudding is in the eating, so I retrained their model on both kinds of split.
 
@@ -89,6 +93,20 @@ So this is the method as described, retrained by me, and the absolute numbers wo
 | Twins kept together | [6d] | [6d] | 24.2% | 26.4% |
 
 [6d: two or three paragraphs. Did the retrained model land near the paper's 63.7% on the random split? How far did it fall with twins kept together, and does what's left still clear the 26% follower? Compare its drop with the counter's 17.7 points. Did exact ID and cosine scoring agree?]
+
+## Whoami, and then what
+
+Here's why I keep coming back to the follower table, even after a 4B model beat it.
+
+Nobody on a SOC floor alerts on `whoami`. Admins type it, scripts type it, the help desk types it, and a detection that pages on it gets tuned out by Thursday. But `whoami` followed by a couple more enumeration commands on the same box starts to look like someone getting their bearings, and that's worth a look. Most SIEMs can already write that as a correlation rule, something like three discovery commands from one host inside ten minutes. That works great on a pentester, who's on the clock and noisy about it. It does nothing for someone who runs `whoami` today and comes back tomorrow, which is about the most patient thing an intruder can do and also about the easiest.
+
+Splunk has been working on this for a while, and credit to them, they got a good part of the way there. In Enterprise Security, [risk-based alerting](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.9/risk-based-alerting) has noisy detections write a scored finding against a user or a host, tagged with its ATT&CK technique and tactic, instead of alerting on their own. A second search escalates once an entity's risk crosses a threshold, and the [entity risk score](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.9/risk-based-alerting/entity-risk-scoring-in-splunk-enterprise-security) looks back seven days. Splunk also [deprecated its sequence templates](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.9/risk-based-alerting/use-risk-based-alerting-instead-of-sequence-templates-to-detect-threats), the feature that matched steps in a specific order, as of ES 8.0. Their example for rebuilding order on top of risk events uses a 600-second gap between steps.
+
+So the risk score adds up what happened to a host, and order mostly lives in a ten-minute window you write yourself. That's the gap I want to poke at. The follower table already knows T1071 is usually followed by T1105, and the twin test says that kind of two-step knowledge carries over to lifecycles it's never seen. Picture `whoami` dropping a small bookmark on the host instead of an alert. When something else lands on that host the next day, the bookmark gets looked up, and the table says how often the new thing follows the old one in real intrusions. A common next step escalates the pair. A bookmark from three weeks ago counts for a lot less than one from yesterday. There's no stream processor holding a window open, just a lookup when the second event shows up.
+
+Maybe that's RBA with extra steps, and maybe it's a real improvement. This data can't tell me either way, because it only has attacks in it. Admins run `whoami` and then `net user` every day, so a table that only knows how often attackers make that move will escalate every busy admin on the floor. The number that matters is how much more often a pair shows up in intrusions than in normal work, and for that you need normal work.
+
+That's part 3. Los Alamos National Laboratory published [58 days of logs from their own network](https://csr.lanl.gov/data/cyber1/), about 1.6 billion events, with a red team's compromise events labeled, free to use. Their labels cover logins rather than commands, so the first test will be about lateral movement instead of `whoami`, but the mechanism is the same. I want to see whether bookmarks scored by what usually comes next catch that red team with fewer escalations than a ten-minute window or a seven-day sum. The LANCE half I skipped, mapping live sensor alerts to ATT&CK techniques, is also exactly the step that would feed a table like this, so I may end up circling back to it.
 
 ## What I'd ask this time
 
