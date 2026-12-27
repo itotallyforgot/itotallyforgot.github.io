@@ -5,7 +5,9 @@ description: "An LLM predicts the next ATT&CK technique 64% of the time. Countin
 date: 2026-12-29
 ---
 
-<!-- DRAFT. Stage 6d numbers are marked [6d]. Fill them in from apt-next-step/results-stage6d.md before publishing. Also decide the ARTEX OPTION in "Whoami, and then what": show George the section with and without it, then keep or delete the comment block. -->
+<!-- DRAFT. Run 6f (their code's bare prompt at the script's settings) is pending: fill the [6f] comment in "Mind the gap" and the matching Limits sentence. -->
+
+<!-- DRAFT. Decide the ARTEX OPTION in "Whoami, and then what": show George the section with and without it, then keep or delete the comment block. -->
 
 Last week I wrote about [an APT knowledge graph paper](/essays/hold-out-the-whole-incident/) whose headline score fell apart once I held out whole incidents. Plain counting beat the embeddings. A few days later the next paper in my queue asked the same question with a bigger hammer.
 
@@ -13,7 +15,7 @@ LANCE, from Lin and colleagues in *IEEE Transactions on Machine Learning in Comm
 
 The second half takes the techniques seen so far and predicts the next one. A Gemma 3-4B model with a LoRA adapter gets it right 63.7% of the time on the first guess and 75.3% within three. The paper reports no counting baseline for that task. Credit where it's due, though: the authors published their code and their lifecycle file, which the last paper didn't. So I could run the same checks on their data that I ran on Attack Flow.
 
-The short version is that the model probably does beat counting on this data, by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test. [6d: one sentence on what the retrain showed.]
+The short version is that the reported score beats counting on this data by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test, so I retrained it to find out, and it lost the same half, finishing a hair behind the plainest counter of the lot. And with everything they released, my retrain tops out at 42%, not 64%.
 
 The piece that held up best was the plainest one, a table of what usually follows what. By the end of this I'd gotten more interested in that table as a way to decide which quiet alerts deserve a second look than as a way to predict anything, and that's where this series is headed next.
 
@@ -83,20 +85,47 @@ The descriptions themselves are also generated, and some are wrong. All 184 rows
 
 The proof of the pudding is in the eating, so I retrained their model on both kinds of split.
 
-Where the paper and the code disagree, I followed the paper. It specifies rank-32 LoRA adapters, an effective batch of 4 and 10 epochs, while the released training script uses rank 16, no gradient accumulation and 25 epochs. Their exact prediction prompt isn't published, so I rebuilt one from the paper's example rule. Gemma 3-4B ran in 4-bit on a single RTX 4080 SUPER, about [6d: hours] per split. One seed, the same splits the counters used, scored by exact technique ID and by their cosine rule.
+Where the paper and the code disagree, I started with the paper. It specifies rank-32 LoRA adapters, an effective batch of 4 and 10 epochs. The released training script uses rank 16, no gradient accumulation and 25 epochs, so I ran that too, further down. The paper's example prompt opens with a one-line formatting rule, and I kept it. Gemma 3-4B trained in 4-bit on a single RTX 4080 SUPER, about two hours per split at the paper's settings. One seed, the same splits the counters used, scored by exact technique ID and by their cosine rule.
 
-So this is the method as described, retrained by me, and the absolute numbers won't match theirs. What matters is the gap between the two splits within the same pipeline.
+What matters most here is the gap between the two splits within the same pipeline. The absolute numbers came in well under theirs, though, and that needed its own look.
 
 | Seed 0 | Retrained Gemma, exact ID | Retrained Gemma, cosine rule | Longest matching history | Follower |
 |---|---|---|---|---|
-| Random split | [6d] | [6d] | [6d] | [6d] |
-| Twins kept together | [6d] | [6d] | 24.2% | 26.4% |
+| Random split | 41.4% | 41.4% | 41.7% | 30.5% |
+| Twins kept together | 24.0% | 24.1% | 24.2% | 26.4% |
 
-[6d: two or three paragraphs. Did the retrained model land near the paper's 63.7% on the random split? How far did it fall with twins kept together, and does what's left still clear the 26% follower? Compare its drop with the counter's 17.7 points. Did exact ID and cosine scoring agree?]
+The retrained model landed at 41.4% on the random split, nowhere near the paper's 63.7% and right on top of the longest-history counter at 41.7%. More on that gap in a minute.
+
+Keep the twins together and it fell to 24.0%, a 17.4-point drop, which is the counter's drop almost to the decimal. The follower lookup, the dumbest thing on the table, finished ahead of it at 26.4%. That's a small gap, though a paired test on the 1,344 test steps puts it at p = 0.04, so it isn't noise either. Exact ID and the cosine rule agreed within a tenth of a point on both splits, so the scoring question doesn't change anything here.
+
+Sorting the random run by whether a test step's lifecycle had a twin in training shows where the score came from. On twin steps the model got 85.7% and the counter 81.2%. On everything else the model got 23.9%, the counter 26.1% and the follower 28.8%. All of the model's edge was in lifecycles it had already read.
+
+## Mind the gap
+
+A 22-point miss on a paper's headline number could easily be my fault, and if it is, the twin result goes in the bin with it. In kitchen terms, I followed their recipe and my pudding came out about two-thirds as tall as theirs. Before blaming the recipe I checked my own kitchen, changing one thing at a time to see whether it would rise. Same seed for every run.
+
+| Random split, seed 0 | Retrained Gemma, exact ID |
+|---|---|
+| Paper's settings, 4-bit inference | 41.4% |
+| Same model, full-precision inference, as their prediction script runs it | 41.9% |
+| Released script's settings (rank 16, 25 epochs, batch 1), full precision | 42.3% |
+| Split by individual step instead of by lifecycle | 43.8% |
+
+It barely rose. Running it in full precision, the bigger oven, changed 42 of 1,181 answers and the changes nearly cancelled out (p = 0.44). The script's settings run ten times as many training updates and gained under a point (p = 0.33). Scoring isn't it either, since exact ID and the cosine rule agree to a tenth of a point.
+
+The step-level split was my best guess. Shuffle individual steps instead of whole lifecycles and 40% of test steps show up word for word in training, and a lookup that reads answers off longer training examples would score 75%. The model can't learn that trick, because their training script and mine both grade it only on its answer, never on the prompt. It got 43.8%, two points over the counter (p = 0.11).
+
+The twin split puts a floor under all of this. Picture the test as two piles of questions. In the first pile a near-copy of each question was in the study material, and at the script's settings the model got 85.1% of those. In the second pile it had never seen anything like them, and it got 25.4%. To reach 63.7% with the pile sizes this split has, it would need about 55% on the second pile, more than double what it got. A perfect score on the whole first pile would still leave it needing 49% on the second. Every model and counter I ran lands between 22% and 30% there.
+
+<!-- [6f] Prompt rerun pending. The released scripts send the technique list alone, without the paper's formatting rule. This is the last ingredient I can swap. If it lands near 42%: add one sentence ("Their exact prompt, without the formatting rule, got X%."), then change "settings, inference and scoring" in the next paragraph to "settings, prompt, inference and scoring". If it jumps toward 64%: the prompt was the cause, so rerun the twins-kept-together split with it and rewrite this section and the 6d table before publishing. -->
+
+Two things are left that I can't check, the ingredients I don't have. Their split file isn't published, and there's the gap between the 600 lifecycles the paper describes and the 694 in the released file. I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, inference and scoring and got 42%, and for 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
+
+None of this touches the twin result, though. The drop from 41% to 24% happens inside one kitchen, with the same model, settings and scorer, and only the split changed. If my setup were broken it would flatten both puddings, not just the one where the twins were kept apart. Hitting their number would mostly settle whether my measuring cup is any good. The drop came out of the same cup on both splits, so it holds either way.
 
 ## Whoami, and then what
 
-Here's why I keep coming back to the follower table, even after a 4B model beat it.
+Here's why I keep coming back to the follower table, besides it outscoring a 4B model on intrusions neither had seen.
 
 Nobody on a SOC floor alerts on `whoami`. Admins type it, scripts type it, the help desk types it, and a detection that pages on it gets tuned out by Thursday. But `whoami` followed by a couple more enumeration commands on the same box starts to look like someone getting their bearings, and that's worth a look. Most SIEMs can already write that as a correlation rule, something like three discovery commands from one host inside ten minutes. That works great on a pentester, who's on the clock and noisy about it. It does nothing for someone who runs `whoami` today and comes back tomorrow, which is about the most patient thing an intruder can do and also about the easiest.
 
@@ -130,11 +159,11 @@ Last time's list still applies. This paper adds a few:
 
 These lifecycles are technique lists that MITREtrieval extracted from written threat reports, replayed in order. Like Attack Flow, that's a reconstruction. The order is whatever the report and the extraction produced, and nobody timestamped it.
 
-My splits aren't theirs. I can say a random split of the released file puts 31% of test steps in a lifecycle training has already seen. I can't say their split did. The retrain is one seed with a rebuilt prompt, so treat its numbers as rough. [6d: adjust once results are in.]
+My splits aren't theirs. I can say a random split of the released file puts 31% of test steps in a lifecycle training has already seen. I can't say their split did. The retrain is one seed. It matches their released settings, inference and scoring and still lands 21 points under their reported score, and "Mind the gap" is as far as I could chase that. <!-- [6f] add the prompt here once the rerun lands. --> The comparison inside the same pipeline is the part I'd stand behind.
 
 None of this touches the alert-correlation half, which maps live sensor alerts to techniques and is where I'd expect the real value for a SOC to be.
 
-Last time, one coverage check told me most next steps had never been seen before, and the models never stood a chance. This time the same check said most steps had been seen before, and that's why a twin check was the first thing worth running. [6d: closing line after results.]
+Last time, one coverage check told me most next steps had never been seen before, and the models never stood a chance. This time the same check said most steps had been seen before, and that's why a twin check was the first thing worth running. Once the twins stayed apart, a fine-tuned 4B model and a few dozen lines of counting landed within a couple of points of each other, and the one on top was the same two-step table as last time.
 
 The code and results are on GitHub at [apt-next-step](https://github.com/itotallyforgot/apt-next-step). Their repository has no license, so the code downloads the lifecycle file from a pinned commit instead of copying it.
 
