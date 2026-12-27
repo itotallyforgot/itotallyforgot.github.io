@@ -49,6 +49,10 @@ Same baselines as last time, plus one that looks further back. It finds the long
 
 The most common next step, it turns out, is nothing at all. 694 of the 4,750 steps are the end of a lifecycle, so always guessing "done" gets about one in seven right.
 
+![A single panel with a large "NO", footnoted as 99.73% accurate. Caption: xkcd.com presents a new "Is it Christmas" service to compete with isitchristmas.com.](/assets/img/hold-out-the-twins/xkcd-2236-is-it-christmas.png)
+
+*[xkcd 2236, "Is it Christmas?"](https://xkcd.com/2236/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). Always say no and you're right 364 days a year. Always say "done" and you're right one step in seven, which is the same trick with worse odds.*
+
 On a random split the best counter reaches 41.7%. The model's reported 63.7% is about 22 points higher, which is a real gap. Last time the embeddings scored half of what counting did. This time the LLM looks like it earns its keep.
 
 Now look at the right-hand columns. Keep the twins together and the longest-history counter falls from 41.7% to 24.0%. Those 17.7 points weren't prediction. They were the counter finding a lifecycle it had already memorized and reading off the answer. The plain follower lookup only drops three points, and with the twins kept apart it beats the fancier counter. A pair like T1071 then T1105 recurs across lifecycles that are otherwise different, so knowing what usually follows the last technique still helps on a lifecycle you've never seen. Knowing the whole history mostly helps on a lifecycle you have.
@@ -67,7 +71,9 @@ The catch is what the encoder is reading. Swap in the next technique's ID and ke
 
 The descriptions themselves are also generated, and some are wrong. All 184 rows for T1105 describe it as "Exfiltrate data from compromised system." In ATT&CK, T1105 is Ingress Tool Transfer, which is bringing tools in, the opposite direction. A grader that reads the description is grading against text that can disagree with ATT&CK.
 
-![TODO: comic or image for this section.](/assets/img/hold-out-the-twins/TODO.png)
+![An app store listing for TornadoGuard, which plays a loud alert when there's a tornado warning for your area. It's rated four stars from four reviews. Three five-star reviews praise its alert choices, its stability and its multiple locations. The one-star review says the app didn't warn the user about the tornado. Caption: the problem with averaging star ratings.](/assets/img/hold-out-the-twins/xkcd-937-tornadoguard.png)
+
+*[xkcd 937, "TornadoGuard"](https://xkcd.com/937/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). Four stars for everything except the one job it has. A scorer that reads the description can do the same to a technique ID.*
 
 ## The proof of the pudding
 
@@ -106,4 +112,4 @@ Last time, one coverage check told me most next steps had never been seen before
 
 The code and results are on GitHub at [apt-next-step](https://github.com/itotallyforgot/apt-next-step). Their repository has no license, so the code downloads the lifecycle file from a pinned commit instead of copying it.
 
-Related: [Hold out the whole incident](/essays/hold-out-the-whole-incident/) and [Honest AI is the security mindset applied to AI engineering](/essays/honest-ai/).
+Related: [Hold out the whole incident](/essays/hold-out-the-whole-incident/), part 1 of this series.
