@@ -1,0 +1,109 @@
+---
+layout: essay
+title: "Hold out the twins"
+description: "An LLM predicts the next ATT&CK technique 64% of the time. Counting gets 42%, and half of that is twins."
+date: 2026-12-29
+---
+
+<!-- DRAFT. Stage 6d numbers are marked [6d]. Fill them in from apt-next-step/results-stage6d.md before publishing. -->
+
+Last week I wrote about [an APT knowledge graph paper](/essays/hold-out-the-whole-incident/) whose headline score fell apart once I held out whole incidents. Plain counting beat the embeddings. A few days later the next paper in my queue asked the same question with a bigger hammer.
+
+LANCE, from Lin and colleagues in *IEEE Transactions on Machine Learning in Communications and Networking* ([doi](https://doi.org/10.1109/TMLCN.2026.3736372)), has two halves. The first replays attack lifecycles in a lab and teaches a small LLM to map firewall, IDS, NDR and EDR alerts back to ATT&CK techniques. That part runs on real sensor logs and I think it's the more interesting half of the paper. I'm not testing it here.
+
+The second half takes the techniques seen so far and predicts the next one. A Gemma 3-4B model with a LoRA adapter gets it right 63.7% of the time on the first guess and 75.3% within three. The paper reports no counting baseline for that task. Credit where it's due, though: the authors published their code and their lifecycle file, which the last paper didn't. So I could run the same checks on their data that I ran on Attack Flow.
+
+The short version is that the model probably does beat counting on this data, by a much wider margin than the embeddings managed last time. The catch is the best counter. It loses almost half its score once identical lifecycles stop landing on both sides of the split, and the paper doesn't say how the model holds up under the same test. [6d: one sentence on what the retrain showed.]
+
+## Double, double
+
+Double, double, toil and trouble, and half the lifecycles in this file have a twin.
+
+The released file holds 694 lifecycles, each an ordered list of ATT&CK techniques extracted from threat intel reports. Only 483 of those sequences are distinct. 345 lifecycles share their exact technique sequence with at least one other. The paper says a small subset of lifecycles share identical sequences and most test orderings don't appear in training. Half the file isn't what I'd call a small subset.
+
+The paper's split (450 lifecycles for training, 150 for test) isn't published, and neither is a seed, so I made my own. I ran 20 random 75/25 splits of the released file, then 20 more where identical sequences always land on the same side. For every held-out step I checked what training had already shown.
+
+| Split | Last step and next step seen together | Whole history and next step seen | Whole lifecycle seen |
+|---|---|---|---|
+| Random | 85.8% | 38.2% | 30.7% |
+| Twins kept together | 78.7% | 10.7% | 0% |
+
+![Grouped bars. Last step and next step seen together: random split 85.8 percent, twins kept together 78.7 percent. Whole history and next step seen: 38.2 and 10.7 percent. Whole lifecycle seen: 30.7 and 0 percent.](/assets/img/hold-out-the-twins/coverage-twins.svg)
+
+*How to read it: each bar is the share of test steps whose answer was already in the training data. Lower means a harder test, closer to facing a new intrusion. Orange is a random split and grey keeps identical lifecycles on the same side, so the gap within a pair is what recognizing twins is worth. The left pair should stay high, since common two-step moves recur across different lifecycles. For a fair test of new lifecycles, the right pair should be zero.*
+
+In a random split, almost a third of the test steps come from a lifecycle the model has already read, start to finish. The model doesn't have to predict anything for those. It has to recognize them.
+
+The first column is the opposite of Attack Flow. There, fewer than one in ten held-out steps had ever appeared in training. Here it's 86%, and still 79% with the twins kept apart. These lifecycles reuse the same moves constantly. The single most common pair, T1071 followed by T1105, shows up 82 times. That's good news for anyone trying to predict the next step, and very good news for a counter.
+
+## Count before you fine-tune
+
+Same baselines as last time, plus one that looks further back. It finds the longest stretch of recent history that matches something in training and votes with whatever came next there. Every predictor can also guess that the lifecycle is over, since the paper scores that as an answer too.
+
+| Predictor | Random split, top-1 | Random split, top-3 | Twins kept together, top-1 | Twins kept together, top-3 |
+|---|---|---|---|---|
+| Most common next step | 14.5% | 21.8% | 14.6% | 21.8% |
+| What usually follows the last technique | 29.8% | 53.7% | 26.9% | 49.5% |
+| Longest matching history | 41.7% | 61.4% | 24.0% | 48.2% |
+| LANCE, as reported (their split) | 63.7% | 75.3% | not reported | not reported |
+
+The most common next step, it turns out, is nothing at all. 694 of the 4,750 steps are the end of a lifecycle, so always guessing "done" gets about one in seven right.
+
+On a random split the best counter reaches 41.7%. The model's reported 63.7% is about 22 points higher, which is a real gap. Last time the embeddings scored half of what counting did. This time the LLM looks like it earns its keep.
+
+Now look at the right-hand columns. Keep the twins together and the longest-history counter falls from 41.7% to 24.0%. Those 17.7 points weren't prediction. They were the counter finding a lifecycle it had already memorized and reading off the answer. The plain follower lookup only drops three points, and with the twins kept apart it beats the fancier counter. A pair like T1071 then T1105 recurs across lifecycles that are otherwise different, so knowing what usually follows the last technique still helps on a lifecycle you've never seen. Knowing the whole history mostly helps on a lifecycle you have.
+
+63.7% beats 41.7%, fine. The open question is how much of the 63.7% is the same recognition trick, and a random split can't tell you.
+
+## Close enough for government work
+
+LANCE's code grades on close enough. According to the paper, exact match decides whether a predicted technique is right. The scoring script in their repository embeds the predicted string and the true label with a small sentence encoder (all-MiniLM-L6-v2) and counts a hit when the cosine similarity is at least 0.90. Labels look like `T1566:Phishing for system access`, an ATT&CK ID plus a short description.
+
+I wanted to know whether that rule inflates scores, so I tested it on every pair of labels in the file.
+
+The answer is mostly no, which is to their credit. None of the 11,026 pairs of different labels reach 0.90. On clean output, guessing the wrong technique never scores as right. I rescored the counters both ways, and the cosine rule gave exactly the exact-match numbers.
+
+The catch is what the encoder is reading. Swap in the next technique's ID and keep the description, and 147 of 148 labels still pass. Keep the ID and drop the description, and the average cosine falls to 0.40. The scorer grades the description and barely notices the ID. A fine-tuned model that learned the label strings won't exploit that. A model that writes the right description under the wrong ID gets full credit for an answer an analyst couldn't use.
+
+The descriptions themselves are also generated, and some are wrong. All 184 rows for T1105 describe it as "Exfiltrate data from compromised system." In ATT&CK, T1105 is Ingress Tool Transfer, which is bringing tools in, the opposite direction. A grader that reads the description is grading against text that can disagree with ATT&CK.
+
+![TODO: comic or image for this section.](/assets/img/hold-out-the-twins/TODO.png)
+
+## The proof of the pudding
+
+The proof of the pudding is in the eating, so I retrained their model on both kinds of split.
+
+Where the paper and the code disagree, I followed the paper. It specifies rank-32 LoRA adapters, an effective batch of 4 and 10 epochs, while the released training script uses rank 16, no gradient accumulation and 25 epochs. Their exact prediction prompt isn't published, so I rebuilt one from the paper's example rule. Gemma 3-4B ran in 4-bit on a single RTX 4080 SUPER, about [6d: hours] per split. One seed, the same splits the counters used, scored by exact technique ID and by their cosine rule.
+
+So this is the method as described, retrained by me, and the absolute numbers won't match theirs. What matters is the gap between the two splits within the same pipeline.
+
+| Seed 0 | Retrained Gemma, exact ID | Retrained Gemma, cosine rule | Longest matching history | Follower |
+|---|---|---|---|---|
+| Random split | [6d] | [6d] | [6d] | [6d] |
+| Twins kept together | [6d] | [6d] | 24.2% | 26.4% |
+
+[6d: two or three paragraphs. Did the retrained model land near the paper's 63.7% on the random split? How far did it fall with twins kept together, and does what's left still clear the 26% follower? Compare its drop with the counter's 17.7 points. Did exact ID and cosine scoring agree?]
+
+## What I'd ask this time
+
+Last time's list still applies. This paper adds a few:
+
+- How many test lifecycles have an exact twin in training? With half the file duplicated, that number changes what the score means. Deduplicate before you split, or report both.
+- Did you beat an n-gram? A longest-history counter is a few dozen lines of code and gets 41.7% on a random split of this file.
+- Which number is the metric? If the paper says exact match and the code measures embedding similarity, report both. Grade the technique ID, since that's what an analyst would act on.
+- Where's the split file? Without it, nobody can check how many twins your test set had.
+- Does the paper match the code? The paper describes 600 lifecycles and the released file has 694. The paper's LoRA settings differ from the training script. Small things, but each one is a place a reader can't follow you.
+
+## Limits
+
+These lifecycles are technique lists that MITREtrieval extracted from written threat reports, replayed in order. Like Attack Flow, that's a reconstruction. The order is whatever the report and the extraction produced, and nobody timestamped it.
+
+My splits aren't theirs. I can say a random split of the released file puts 31% of test steps in a lifecycle training has already seen. I can't say their split did. The retrain is one seed with a rebuilt prompt, so treat its numbers as rough. [6d: adjust once results are in.]
+
+None of this touches the alert-correlation half, which maps live sensor alerts to techniques and is where I'd expect the real value for a SOC to be.
+
+Last time, one coverage check told me most next steps had never been seen before, and the models never stood a chance. This time the same check said most steps had been seen before, and that's why a twin check was the first thing worth running. [6d: closing line after results.]
+
+The code and results are on GitHub at [apt-next-step](https://github.com/itotallyforgot/apt-next-step). Their repository has no license, so the code downloads the lifecycle file from a pinned commit instead of copying it.
+
+Related: [Hold out the whole incident](/essays/hold-out-the-whole-incident/) and [Honest AI is the security mindset applied to AI engineering](/essays/honest-ai/).
