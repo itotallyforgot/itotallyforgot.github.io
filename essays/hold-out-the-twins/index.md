@@ -15,7 +15,7 @@ LANCE, from Lin and colleagues in *IEEE Transactions on Machine Learning in Comm
 
 The second half takes the techniques seen so far and predicts the next one. A Gemma 3-4B model with a LoRA adapter gets it right 63.7% of the time on the first guess and 75.3% within three. The paper reports no counting baseline for that task. Credit where it's due, though: the authors published their code and their lifecycle file, which the last paper didn't. So I could run the same checks on their data that I ran on Attack Flow.
 
-The short version is that the reported score beats counting on this data by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test, so I retrained it to find out, and it lost the same half, finishing a hair behind the plainest counter of the lot. And with everything they released, my retrain tops out at 42%, not 64%.
+The short version is that the reported score beats counting on this data by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test, so I retrained it to find out, and it lost the same half, finishing a hair behind the plainest counter of the lot. And even matching everything they released, my retrain topped out at 42% against their 64%.
 
 The piece that held up best was the plainest one, a table of what usually follows what. By the end of this I'd gotten more interested in that table as a way to decide which quiet alerts deserve a second look than as a way to predict anything, and that's where this series is headed next.
 
@@ -87,7 +87,7 @@ The proof of the pudding is in the eating, so I retrained their model on both ki
 
 Where the paper and the code disagree, I started with the paper. It specifies rank-32 LoRA adapters, an effective batch of 4 and 10 epochs. The released training script uses rank 16, no gradient accumulation and 25 epochs, so I ran that too, further down. The paper's example prompt opens with a one-line formatting rule, and I kept it. Gemma 3-4B trained in 4-bit on a single RTX 4080 SUPER, about two hours per split at the paper's settings. One seed, the same splits the counters used, scored by exact technique ID and by their cosine rule.
 
-What matters most here is the gap between the two splits within the same pipeline. The absolute numbers came in well under theirs, though, and that needed its own look.
+The number I care about most is the gap between the two splits, since both came out of the same setup. The absolute numbers came in well under theirs, though, and that needed its own look.
 
 | Seed 0 | Retrained Gemma, exact ID | Retrained Gemma, cosine rule | Longest matching history | Follower |
 |---|---|---|---|---|
@@ -98,7 +98,7 @@ The retrained model landed at 41.4% on the random split, nowhere near the paper'
 
 Keep the twins together and it fell to 24.0%, a 17.4-point drop, which is the counter's drop almost to the decimal. The follower lookup, the dumbest thing on the table, finished ahead of it at 26.4%. That's a small gap, though a paired test on the 1,344 test steps puts it at p = 0.04, so it isn't noise either. Exact ID and the cosine rule agreed within a tenth of a point on both splits, so the scoring question doesn't change anything here.
 
-Sorting the random run by whether a test step's lifecycle had a twin in training shows where the score came from. On twin steps the model got 85.7% and the counter 81.2%. On everything else the model got 23.9%, the counter 26.1% and the follower 28.8%. All of the model's edge was in lifecycles it had already read.
+When I sorted the random run by whether a test step's lifecycle had a twin in training, it was pretty clear where the score came from. On twin steps the model got 85.7% and the counter 81.2%. On everything else the model got 23.9%, the counter 26.1% and the follower 28.8%. All of the model's edge was in lifecycles it had already read.
 
 ## Mind the gap
 
@@ -111,15 +111,21 @@ A 22-point miss on a paper's headline number could easily be my fault, and if it
 | Released script's settings (rank 16, 25 epochs, batch 1), full precision | 42.3% |
 | Split by individual step instead of by lifecycle | 43.8% |
 
-It barely rose. Running it in full precision, the bigger oven, changed 42 of 1,181 answers and the changes nearly cancelled out (p = 0.44). The script's settings run ten times as many training updates and gained under a point (p = 0.33). Scoring isn't it either, since exact ID and the cosine rule agree to a tenth of a point.
+It barely rose. Running it at full precision, which is the bigger oven here, changed 42 of 1,181 answers, and the changes nearly cancelled out (p = 0.44). Their script's settings give it ten times as much practice, and it gained under a point (p = 0.33). Scoring isn't it either, since exact ID and the cosine rule agree to a tenth of a point.
 
-The step-level split was my best guess. Shuffle individual steps instead of whole lifecycles and 40% of test steps show up word for word in training, and a lookup that reads answers off longer training examples would score 75%. The model can't learn that trick, because their training script and mine both grade it only on its answer, never on the prompt. It got 43.8%, two points over the counter (p = 0.11).
+The step-level split was my best guess. If you shuffle individual steps instead of whole lifecycles, 40% of test steps show up word for word in training, and a lookup that reads answers off longer training examples would score 75%. I figured that was where their extra points came from. It wasn't, though, since the model can't learn that trick. Their training script and mine both grade it only on its answer, never on the prompt. It got 43.8%, two points over the counter (p = 0.11).
 
-The twin split puts a floor under all of this. Picture the test as two piles of questions. In the first pile a near-copy of each question was in the study material, and at the script's settings the model got 85.1% of those. In the second pile it had never seen anything like them, and it got 25.4%. To reach 63.7% with the pile sizes this split has, it would need about 55% on the second pile, more than double what it got. A perfect score on the whole first pile would still leave it needing 49% on the second. Every model and counter I ran lands between 22% and 30% there.
+The twin split explains most of what's left. Picture the test as two piles of questions. In the first pile a near-copy of each question was in the study material, and at the script's settings the model got 85.1% of those. In the second pile it had never seen anything like them, and it got 25.4%. To reach 63.7% with the pile sizes this split has, it would need about 55% on the second pile, more than double what it got. A perfect score on the whole first pile would still leave it needing 49% on the second. Every model and counter I ran lands between 22% and 30% there.
 
 <!-- [6f] Prompt rerun pending. The released scripts send the technique list alone, without the paper's formatting rule. This is the last ingredient I can swap. If it lands near 42%: add one sentence ("Their exact prompt, without the formatting rule, got X%."), then change "settings, inference and scoring" in the next paragraph to "settings, prompt, inference and scoring". If it jumps toward 64%: the prompt was the cause, so rerun the twins-kept-together split with it and rewrite this section and the 6d table before publishing. -->
 
-Two things are left that I can't check, the ingredients I don't have. Their split file isn't published, and there's the gap between the 600 lifecycles the paper describes and the 694 in the released file. I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, inference and scoring and got 42%, and for 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
+Two things are left that I can't check, and they're the ingredients I don't have.
+
+The first is their split file. The paper says 450 lifecycles went to training and 150 to test, but not which ones, and not the seed that picked them. On most datasets that wouldn't matter much. On this one it matters a lot, because the score leans so hard on how many test steps land in the first pile. In my split about 28% of them did, and with the rates above that works out to about 42%, which is what I got. For 63.7% at the same rates, roughly two-thirds of their test steps would need to be in the first pile. A lucky shuffle was the obvious out, so I checked it. I split the file 1,000 times over all 694 lifecycles, and 1,000 more at the paper's sizes, a random 600 cut into 450 and 150. The most twin-heavy split of the 2,000 put 45% of its test steps in the first pile, which works out to about 52%. Not one came anywhere near two-thirds.
+
+The second is the lifecycle count. The paper's 450 and 150 add up to 600, and the file in their repository has 694. Nobody says which 94 are extra or why, and the answer pushes the number in different directions. If they took duplicates out before splitting, their test had fewer twins than mine, which makes 63.7% even harder to explain. If they dropped very short or very long lifecycles, the mix of easy and hard steps changes in a way I can't predict from here. And if the file just grew after the paper was written, there's no picking their 600 back out of it. Every guess at which 94 to drop gives a different number, and none of them would be theirs.
+
+I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, inference and scoring and got 42%, and for 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
 
 None of this touches the twin result, though. The drop from 41% to 24% happens inside one kitchen, with the same model, settings and scorer, and only the split changed. If my setup were broken it would flatten both puddings, not just the one where the twins were kept apart. Hitting their number would mostly settle whether my measuring cup is any good. The drop came out of the same cup on both splits, so it holds either way.
 
