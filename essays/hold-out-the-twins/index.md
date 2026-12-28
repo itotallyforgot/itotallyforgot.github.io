@@ -1,11 +1,9 @@
 ---
 layout: essay
 title: "Hold out the twins"
-description: "An LLM predicts the next ATT&CK technique 64% of the time. Counting gets 42%, and half of that is twins."
+description: "An LLM predicts the next ATT&CK technique 64% of the time. Counting gets 42%, and almost half of that is twins."
 date: 2026-12-29
 ---
-
-
 
 Last week I wrote about [an APT knowledge graph paper](/essays/hold-out-the-whole-incident/) whose headline score fell apart once I held out whole incidents. Plain counting beat the embeddings. A few days later the next paper in my queue asked the same question with a bigger hammer.
 
@@ -13,7 +11,7 @@ LANCE, from Lin and colleagues in *IEEE Transactions on Machine Learning in Comm
 
 The second half takes the techniques seen so far and predicts the next one. A Gemma 3-4B model with a LoRA adapter gets it right 63.7% of the time on the first guess and 75.3% within three. The paper reports no counting baseline for that task. Credit where it's due, though: the authors published their code and their lifecycle file, which the last paper didn't. So I could run the same checks on their data that I ran on Attack Flow.
 
-The short version is that the reported score beats counting on this data by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test, so I retrained it from their recipe to find out, and my retrain lost the same half, finishing a little behind the simple follower table. And even matching everything they released, my retrain topped out at 43% against their 64%.
+The short version is that the reported score beats counting on this data by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test, so I retrained it from their recipe to find out. My retrain lost the same half and finished a little behind the simple follower table. It also landed at 43% against their 64%, even matching everything they released, so it can't tell you how their model would do with the twins kept apart. That's the run I'd most like to see.
 
 The piece that held up best was the plainest one, a table of what usually follows what. By the end of this I'd gotten more interested in that table as a way to decide which quiet alerts deserve a second look than as a way to predict anything, and that's where this series is headed next.
 
@@ -21,7 +19,9 @@ The piece that held up best was the plainest one, a table of what usually follow
 
 Double, double, toil and trouble, and half the lifecycles in this file have a twin.
 
-The released file holds 694 lifecycles, each an ordered list of ATT&CK techniques extracted from threat intel reports. Only 483 of those sequences are distinct. 345 lifecycles share their exact technique sequence with at least one other. The paper says a small subset of lifecycles share identical sequences and most test orderings don't appear in training. Half the file isn't what I'd call a small subset.
+The released file holds 694 lifecycles, each an ordered list of ATT&CK techniques extracted from threat intel reports. Only 483 of those sequences are distinct. 345 lifecycles share their exact technique sequence with at least one other. The paper says a small subset of lifecycles share identical sequences and most test orderings don't appear in training, and credit to them for flagging it at all. The second part checks out, since nearly 70% of the test steps in a random split come from lifecycles training hasn't seen. The first part is harder to square with the file. 41% of all steps sit in a lifecycle that has an exact twin, which is more than I'd call a small subset.
+
+To be fair, they split by whole lifecycle, which is the normal and more careful way to do it. The twins get through anyway because so much of the file repeats.
 
 The paper's split (450 lifecycles for training, 150 for test) isn't published, and neither is a seed, so I made my own. I ran 20 random 75/25 splits of the released file, then 20 more where identical sequences always land on the same side. For every held-out step I checked what training had already shown.
 
@@ -57,27 +57,27 @@ The most common next step, it turns out, is nothing at all. 694 of the 4,750 ste
 
 On a random split the best counter reaches 41.7%. The model's reported 63.7% is about 22 points higher, which is a real gap. Last time the embeddings scored half of what counting did. This time the LLM looks like it earns its keep.
 
-Now look at the right-hand columns. Keep the twins together and the longest-history counter falls from 41.7% to 24.0%. Those 17.7 points weren't prediction. They were the counter finding a lifecycle it had already memorized and reading off the answer. The plain follower lookup only drops three points, and with the twins kept apart it beats the fancier counter. A pair like T1071 then T1105 recurs across lifecycles that are otherwise different, so knowing what usually follows the last technique still helps on a lifecycle you've never seen. Knowing the whole history mostly helps on a lifecycle you have.
+Now look at the right-hand columns. Keep the twins together and the longest-history counter falls from 41.7% to 24.0%. Most of those 17.7 points weren't prediction. They came from the counter finding a lifecycle it had already seen and reading off the answer. The plain follower lookup only drops three points, and with the twins kept apart it beats the fancier counter. A pair like T1071 then T1105 recurs across lifecycles that are otherwise different, so knowing what usually follows the last technique still helps on a lifecycle you've never seen. Knowing the whole history mostly helps on a lifecycle you have.
 
-63.7% beats 41.7%, fine. The open question is how much of the 63.7% is the same recognition trick, and a random split can't tell you.
+63.7% beats 41.7% by a real margin. The open question is how much of the 63.7% is the same recognition trick, and a random split can't tell you.
 
-Hang on to that follower result, by the way. Two-step knowledge carrying over to intrusions you've never seen is the one thing in this whole series that has held up both times, and I'll come back to it at the end.
+Hang on to that follower result, by the way. Two-step knowledge carrying over to lifecycles you've never seen, at least in data pulled from threat reports, is the one thing in this whole series that has held up both times, and I'll come back to it at the end.
 
 ## Close enough for government work
 
-LANCE's code grades on close enough. According to the paper, exact match decides whether a predicted technique is right. The scoring script in their repository embeds the predicted string and the true label with a small sentence encoder (all-MiniLM-L6-v2) and counts a hit when the cosine similarity is at least 0.90. Labels look like `T1566:Phishing for system access`, an ATT&CK ID plus a short description.
+LANCE's code grades on close enough, and the paper describes it both ways. Its evaluation section says exact match decides whether a predicted technique is right, and its problem setup frames the goal as cosine similarity between embeddings. The scoring script in their repository embeds the predicted string and the true label with a small sentence encoder (all-MiniLM-L6-v2) and counts a hit when the cosine similarity is at least 0.90. Labels look like `T1566:Phishing for system access`, an ATT&CK ID plus a short description.
 
 I wanted to know whether that rule inflates scores, so I tested it on every pair of labels in the file.
 
-The answer is mostly no, which is to their credit. None of the 11,026 pairs of different labels reach 0.90. On clean output, guessing the wrong technique never scores as right. I rescored the counters both ways, and the cosine rule gave exactly the exact-match numbers.
+The answer is mostly no, which is to their credit. None of the 11,026 pairs of different labels reach 0.90. On clean output, guessing the wrong technique never scores as right. I rescored the best counter both ways, and the cosine rule gave exactly the exact-match numbers.
 
 What the encoder actually reads is another story. Swap in the next technique's ID and keep the description, and 147 of 148 labels still pass. Keep the ID and drop the description, and the average cosine falls to 0.40. The scorer grades the description and barely notices the ID. A fine-tuned model that learned the label strings won't exploit that. A model that writes the right description under the wrong ID gets full credit for an answer an analyst couldn't use.
 
-The descriptions themselves are also generated, and some are wrong. All 184 rows for T1105 describe it as "Exfiltrate data from compromised system." In ATT&CK, T1105 is Ingress Tool Transfer, which is bringing tools in, the opposite direction. A grader that reads the description is grading against text that can disagree with ATT&CK.
+The descriptions are short summaries, and some are wrong. All 184 rows for T1105 describe it as "Exfiltrate data from compromised system." In ATT&CK, T1105 is Ingress Tool Transfer, which is bringing tools in, the opposite direction. Exact-ID scoring doesn't care, but a grader that reads the description is grading against text that can disagree with ATT&CK.
 
 ![An app store listing for TornadoGuard, which plays a loud alert when there's a tornado warning for your area. It's rated four stars from four reviews. Three five-star reviews praise its alert choices, its stability and its multiple locations. The one-star review says the app didn't warn the user about the tornado. Caption: the problem with averaging star ratings.](/assets/img/hold-out-the-twins/xkcd-937-tornadoguard.png)
 
-*[xkcd 937, "TornadoGuard"](https://xkcd.com/937/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). Four stars for everything except the one job it has. A scorer that reads the description can do the same to a technique ID.*
+*[xkcd 937, "TornadoGuard"](https://xkcd.com/937/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). Four stars for everything except the one job it has. It didn't happen here, but a scorer that reads the description could do the same to a technique ID.*
 
 ## The pudding: proofed
 
@@ -98,23 +98,23 @@ The number I care about most is the gap between the two splits, since both came 
 
 The retrained model landed at 41.4% on the random split, nowhere near the paper's 63.7% and right on top of the longest-history counter at 41.7%. More on that gap in a minute.
 
-Keep the twins together and it fell to 24.0%, a 17.4-point drop, which is the counter's drop almost to the decimal. The follower lookup, one of the simplest things on the table, finished ahead of it at 26.4%. That's a small gap. A paired test on the 1,344 test steps puts it at p = 0.04. That test treats every step as independent, and steps from the same lifecycle aren't, so I reran it resampling whole families of related lifecycles instead of single steps. The follower still came out about 2 points ahead (p = 0.03). It's a small edge, and it held up. Exact ID and the cosine rule agreed within a tenth of a point on both splits, so the scoring question doesn't change anything here.
+Keep the twins together and it fell to 24.0%, a 17.4-point drop, which is the counter's drop almost to the decimal. The follower lookup, one of the simplest things on the table, finished ahead of it at 26.4%. That's a small gap. A paired test on the 1,344 test steps puts it at p = 0.04. That test treats every step as independent, and steps from the same lifecycle aren't, so I reran it resampling whole families of related lifecycles instead of single steps. The follower still came out about 2 points ahead (p = 0.03). It's a small edge, and it held up under resampling, though that's one training seed and I wouldn't bet much on it surviving a few more. Exact ID and the cosine rule agreed within a tenth of a point on both splits, so the scoring question doesn't change anything here.
 
 When I sorted the random run by whether a test step's lifecycle had a twin in training, it was pretty clear where the score came from. On twin steps the model got 85.7% and the counter 81.2%. On everything else the model got 23.9%, the counter 26.1% and the follower 28.8%. All of the model's edge was in lifecycles it had already read.
 
 ## Mind the gap
 
-A 22-point miss on a paper's headline number (and that's against the low end of the 63.7% to 65.4% they report) could easily be my fault, and if it is, the twin result goes in the bin with it. In kitchen terms, I followed their recipe and my pudding came out about two-thirds as tall as theirs. Before blaming the recipe I checked my own kitchen, changing one thing at a time to see whether it would rise. Same seed for every run.
+A 22-point miss on a paper's headline number (and that's Gemma's 63.7%, the lowest of the three models they report) could easily be my fault, and if it is, the twin result goes in the bin with it. In kitchen terms, I followed their recipe and my pudding came out about two-thirds as tall as theirs. Before blaming the recipe I checked my own kitchen, changing one thing at a time to see whether it would rise. Same seed for every run.
 
 | Random split, seed 0 | Retrained Gemma, exact ID |
 |---|---|
 | Paper's settings, 4-bit inference | 41.4% |
-| Same model, full-precision inference, as their prediction script runs it | 41.9% |
-| Released script's settings (rank 16, 25 epochs, batch 1), full precision | 42.3% |
-| Released script's settings and its prompt, full precision | 43.1% |
+| Same model, unquantized inference, as their prediction script runs it | 41.9% |
+| Released script's settings (rank 16, 25 epochs, batch 1), unquantized | 42.3% |
+| Released script's settings and its prompt, unquantized | 43.1% |
 | Split by individual step instead of by lifecycle | 43.8% |
 
-It barely rose. Running it at full precision, which is the bigger oven here, changed 42 of 1,181 answers, and the changes nearly cancelled out (p = 0.44). Their script's settings give it ten times as much practice, and it gained under a point (p = 0.33). Scoring isn't it either, since exact ID and the cosine rule agree to a tenth of a point. Leaving out the end-of-lifecycle steps doesn't help, since the retrain got 68% of those and 37% of the rest.
+It barely rose. Running it unquantized, which is the bigger oven here, changed 42 of 1,181 answers, and the changes nearly cancelled out (p = 0.44). Their script's settings give it ten times as many training updates, and it gained under a point (p = 0.33). Scoring isn't it either, since exact ID and the cosine rule agree to a tenth of a point on every run where I scored both. Leaving out the end-of-lifecycle steps doesn't help, since the retrain got 68% of those and 37% of the rest.
 
 The step-level split was my best guess. If you shuffle individual steps instead of whole lifecycles, 40% of test steps show up word for word in training, and a lookup that reads answers off longer training examples would score 75%. I figured that was where their extra points came from. It wasn't, though, since the model can't learn that trick. Their training script and mine both grade it only on its answer, never on the prompt. It got 43.8%, two points over the counter (p = 0.11).
 
@@ -122,11 +122,13 @@ The twin split explains most of what's left. Picture the test as two piles of qu
 
 The last ingredient I could swap was the prompt. Their released scripts send the technique list on its own, without the formatting rule the paper describes. With that exact prompt the model got 43.1%, under a point better than with the rule (p = 0.10).
 
-Two things are left that I can't check, and they're the ingredients I don't have.
+Three things are left that I can't check, and they're the ingredients I don't have.
 
-The first is their split file. The paper says 450 lifecycles went to training and 150 to test, but not which ones, and not the seed that picked them. On most datasets that wouldn't matter much. On this one it matters a lot, because the score leans so hard on how many test steps land in the first pile. In my split about 28% of them did, and with the rates above that works out to about 42%, which is what I got. For 63.7% at the same rates, roughly two-thirds of their test steps would need to be in the first pile. A lucky shuffle was the obvious out, so I checked it. I split the file 1,000 times over all 694 lifecycles, and 1,000 more at the paper's sizes, a random 600 cut into 450 and 150. The most twin-heavy split of the 2,000 put 45% of its test steps in the first pile, which works out to about 52%. Even on that split, 63.7% would take about 46% on the second pile, or 34% if every first-pile step were right, and nothing I ran clears 29% there. A lucky shuffle closes part of the gap, though nowhere near all of it. One more wrinkle on top of that is that their scripts read the split from a folder called `split_sim`, which isn't in the repository. The name might mean the split wasn't random at all, and my shuffles only cover random ones.
+The first is their split file. The paper says 450 lifecycles went to training and 150 to test, but not which ones, and not the seed that picked them. On most datasets that wouldn't matter much. On this one it matters a lot, because the score leans so hard on how many test steps land in the first pile. In my split about 28% of them did, and with the rates above that works out to about 42%, which is what I got. For 63.7% at the same rates, almost two-thirds of their test steps would need to be in the first pile. A lucky shuffle was the obvious explanation, so I checked it. I split the file 1,000 times over all 694 lifecycles, and 1,000 more at the paper's sizes, a random 600 cut into 450 and 150. The most twin-heavy split of the 2,000 put 45% of its test steps in the first pile, which works out to about 52%. Even on that split, 63.7% would take about 46% on the second pile, or 34% if every first-pile step were right, and nothing I ran clears 29% there. A lucky shuffle closes part of the gap, though nowhere near all of it. One more wrinkle on top of that is that their scripts read the split from a folder called `split_sim`, which isn't in the repository. The name might mean a similarity-based split, which would make their test harder, or something else entirely, and my shuffles only cover random ones.
 
-The second is the lifecycle count. The paper's 450 and 150 add up to 600, and the file in their repository has 694. Nobody says which 94 are extra or why, and the answer pushes the number in different directions. If they took duplicates out before splitting, their test had fewer twins than mine, which makes 63.7% even harder to explain. If they dropped very short or very long lifecycles, the mix of easy and hard steps changes in a way I can't predict from here. And if the file just grew after the paper was written, there's no picking their 600 back out of it. Every guess at which 94 to drop gives a different number, and none of them would be theirs.
+The second is the lifecycle count. The paper says 600 lifecycles, split 450 and 150, and the file in their repository has 694. Their own numbers don't quite agree, though. They report 3,512 training and 1,240 test instances, 4,752 in all, and the 694 lifecycles in the released file hold 4,750 steps. 600 lifecycles of the same average length would come to about 4,100. My best guess is that the prediction split used nearly the whole file and the 600 is just out of date, which half my shuffles already assume. If so, their test set was about 26% of the steps, close to the 25% in mine, and the count isn't where the 20 points went. The paper also says those instance counts were lined up with the alert-correlation stage, though, so the 600 could be right and the counts off. That one I'd have to ask the authors.
+
+The third is a step the paper mentions and the code doesn't have. Early on they say they first ground the model in security text with full fine-tuning, then add LoRA on top. The released scripts start from the stock Gemma instruct model, and so did I. If their 63.7% came from a model that had already been through that first round, my retrain is missing an ingredient, and that could close some of the gap. It might also just describe the security-tuned backbone they compare against. I can't tell from the paper.
 
 I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, prompt, inference and scoring and got 43%, with error bars that top out around 49% even when I resample whole lifecycle families. For 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
 
@@ -134,7 +136,7 @@ None of this touches the twin result for my retrain, though. The drop from 41% t
 
 ## Whoami, and then what
 
-Here's why I keep coming back to the follower table, besides it outscoring a 4B model on intrusions neither had seen.
+Here's why I keep coming back to the follower table, besides it edging out my retrain of their model on lifecycles neither had seen.
 
 Nobody on a SOC floor alerts on `whoami`. Admins type it, scripts type it, the help desk types it, and a detection that pages on it gets tuned out by Thursday. But `whoami` followed by a couple more enumeration commands on the same box starts to look like someone getting their bearings, and that's worth a look. Most SIEMs can already write that as a correlation rule, something like three discovery commands from one host inside ten minutes. That works great on a pentester, who's on the clock and noisy about it. It does nothing for someone who runs `whoami` today and comes back tomorrow, which is about the most patient thing an intruder can do and also about the easiest.
 
@@ -144,22 +146,22 @@ So the risk score adds up what happened to a host, and order mostly lives in a t
 
 There's a wrinkle this year, though, and most people on a SOC floor have heard its name by now. ARTEX is an open-source agent framework for autonomous pentesting, and by the time the FBI put out a [FLASH on it](https://www.ic3.gov/CSA/2026/261113.pdf) in November, people had been pointing it at real targets for months. Some intrusions went from first targeting to privileged access in under three hours. An agent like that mostly doesn't wait for tomorrow. Most of what it does moves at machine speed, which is the one case a ten-minute window already handles fine.
 
-The line that stuck with me is from [Microsoft's write-up](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/), which counts six named groups using it so far. ARTEX, they say, "does not introduce new attack techniques." It walks the same ATT&CK steps people always have, faster and against more targets at once. It also writes its own tooling as it goes, which is rough on anything keyed to tool names or file hashes. That's an argument for scoring by technique, which is what a follower table does. So whatever I build has to hold up both ways, no worse than a window when the steps land seconds apart and better when someone patient spreads them over days.
+The line that stuck with me is from [Microsoft's write-up](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/), which names six groups using it so far. ARTEX, they say, "does not introduce new attack techniques." It walks the same ATT&CK steps people always have, faster and against more targets at once. It also writes its own tooling as it goes, which is rough on anything keyed to tool names or file hashes. That's an argument for scoring by technique, which is what a follower table does. So whatever I build has to hold up both ways, no worse than a window when the steps land seconds apart and better when someone patient spreads them over days.
 
 Maybe that's RBA with extra steps, and maybe it's a real improvement. This data can't tell me either way, because it only has attacks in it. Admins run `whoami` and then `net user` every day, so a table that only knows how often attackers make that move will escalate every busy admin on the floor. The number that matters is how much more often a pair shows up in intrusions than in normal work, and for that you need normal work.
 
-That's part 3, and I've got better data for it than I expected. Renzon C at Unit 42 built a 15-machine lab, pointed ARTEX at it, and [published everything](https://huggingface.co/datasets/r3nzsec/air-ds-2026-001-artex-mizan-chain), simulated users and all, which as far as I can find is still the only public log set from an AI agent's intrusion. I already tried the counters from this file on it, using my own first pass at mapping its commands to ATT&CK, and the follower table got about 6%. Techniques pulled from written reports and commands pulled from a live log aren't the same animal, which is exactly why part 3 needs real logs. Even that run had a [73-minute stretch](https://agenticir.si/research/artex-vs-mizan-chain-part-2) between two of its steps, which is a long time for a ten-minute window. For the patient human version there's DEDALE, an 8-day campaign that follows two weeks of normal activity, and for normal work at scale Microsoft released GUIDE, 1.6 million real SOC alerts graded true positive, benign or false positive. I want to see whether bookmarks scored by what usually comes next catch both kinds of attack with fewer escalations than a ten-minute window or a seven-day sum. The LANCE half I skipped, mapping live sensor alerts to ATT&CK techniques, is also exactly the step that would feed a table like this, so I may end up circling back to it.
+That's part 3, and I've got better data for it than I expected. Renzon Cruz, who leads incident response at Unit 42, built a 15-machine lab for his Agentic Incident Response project and pointed ARTEX at it. He [published the logs](https://huggingface.co/datasets/r3nzsec/air-ds-2026-001-artex-mizan-chain), simulated users and all, which as far as I can find is still the only public log set from an AI agent's intrusion. I already tried the counters from this file on it, using my own first pass at mapping its commands to ATT&CK, and the follower table got about 7%. My retrains of their model did a little worse, about 5%. Techniques pulled from written reports and commands pulled from a live log aren't the same animal, which is exactly why part 3 needs real logs. Even that run had a [73-minute stretch](https://agenticir.si/research/artex-vs-mizan-chain-part-2) between two related steps, which is a long time for a ten-minute window. For the patient human version there's DEDALE, an 8-day campaign that follows two weeks of normal activity. For normal work at scale, Microsoft released GUIDE, 1.6 million real SOC alerts grouped into about a million incidents, each graded true positive, benign or false positive by the customer's analysts. I want to see whether bookmarks scored by what usually comes next catch both kinds of attack with fewer escalations than a ten-minute window or a seven-day sum. The LANCE half I skipped, mapping live sensor alerts to ATT&CK techniques, is also exactly the step that would feed a table like this, so I may end up circling back to it.
 
 ## What I'd ask this time
 
 Last time's list still applies. This paper adds a few:
 
 - How many test lifecycles have an exact twin in training? With half the file duplicated, that number changes what the score means. Deduplicate before you split, or report both.
-- Did you beat an n-gram? A longest-history counter is a few dozen lines of code and gets 41.7% on a random split of this file.
+- What does an n-gram get on your split? A longest-history counter is a few dozen lines of code and gets 41.7% on a random split of this file, so it's a cheap number to put next to 63.7%.
 - Which number is the metric? If the paper says exact match and the code measures embedding similarity, report both. Grade the technique ID, since that's what an analyst would act on.
 - Where's the split file, and how was it made? Without it, nobody can check how many twins your test set had.
 - How does your model do with the twins kept together? A model that really scores 63.7% should hold up better there than my retrain did, and that's the number that would settle this.
-- Does the paper match the code? The paper describes 600 lifecycles and the released file has 694. The paper's LoRA settings differ from the training script. Small things, but each one is a place a reader can't follow you.
+- Does the paper match the code? The paper describes 600 lifecycles, while its own instance counts add up to the 694 in the released file. The paper's LoRA settings differ from the training script. Small things, but each one is a place a reader can't follow you.
 
 ## Limits
 
@@ -173,7 +175,7 @@ The released lifecycle file sits in the alert-correlation half of their reposito
 
 None of this touches the alert-correlation half, which maps live sensor alerts to techniques and is where I'd expect the real value for a SOC to be.
 
-Last time, one coverage check told me most next steps had never been seen before, and the models never stood a chance. This time the same check said most steps had been seen before, and that's why a twin check was the first thing worth running. Once the twins stayed apart, a fine-tuned 4B model and a few dozen lines of counting landed within a couple of points of each other, and the one on top was the same two-step table as last time.
+Last time, one coverage check told me most next steps had never been seen before, and the models never stood a chance. This time the same check said most steps had been seen before, and that's why a twin check was the first thing worth running. Once the twins stayed apart, my retrain of their 4B model and a few dozen lines of counting landed within a couple of points of each other, and the one on top was the same two-step table as last time.
 
 The code and results are on GitHub at [apt-next-step](https://github.com/itotallyforgot/apt-next-step). Their repository has no license, so the code downloads the lifecycle file from a pinned commit instead of copying it.
 
