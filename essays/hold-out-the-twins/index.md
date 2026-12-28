@@ -2,7 +2,7 @@
 layout: essay
 title: "Hold out the twins"
 description: "An LLM predicts the next ATT&CK technique 64% of the time. Counting gets 42%, and almost half of that is twins."
-date: 2026-12-29
+date: 2026-12-28
 ---
 
 Last week I wrote about [an APT knowledge graph paper](/essays/hold-out-the-whole-incident/) whose headline score fell apart once I held out whole incidents. Plain counting beat the embeddings. A few days later the next paper in my queue asked the same question with a bigger hammer.
