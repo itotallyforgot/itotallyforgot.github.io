@@ -5,7 +5,6 @@ description: "An LLM predicts the next ATT&CK technique 64% of the time. Countin
 date: 2026-12-29
 ---
 
-<!-- DRAFT. Run 6f (their code's bare prompt at the script's settings) is pending: fill the [6f] comment in "Mind the gap" and the matching Limits sentence. -->
 
 <!-- DRAFT. Decide the ARTEX OPTION in "Whoami, and then what": show George the section with and without it, then keep or delete the comment block. -->
 
@@ -15,7 +14,7 @@ LANCE, from Lin and colleagues in *IEEE Transactions on Machine Learning in Comm
 
 The second half takes the techniques seen so far and predicts the next one. A Gemma 3-4B model with a LoRA adapter gets it right 63.7% of the time on the first guess and 75.3% within three. The paper reports no counting baseline for that task. Credit where it's due, though: the authors published their code and their lifecycle file, which the last paper didn't. So I could run the same checks on their data that I ran on Attack Flow.
 
-The short version is that the reported score beats counting on this data by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test, so I retrained it from their recipe to find out, and my retrain lost the same half, finishing a little behind the simple follower table. And even matching everything they released, my retrain topped out at 42% against their 64%.
+The short version is that the reported score beats counting on this data by a much wider margin than the embeddings managed last time. About a third of a random test split comes from lifecycles it has already seen, though, and the best counter loses almost half its score once those twins stay on one side. The paper doesn't say how the model holds up under the same test, so I retrained it from their recipe to find out, and my retrain lost the same half, finishing a little behind the simple follower table. And even matching everything they released, my retrain topped out at 43% against their 64%.
 
 The piece that held up best was the plainest one, a table of what usually follows what. By the end of this I'd gotten more interested in that table as a way to decide which quiet alerts deserve a second look than as a way to predict anything, and that's where this series is headed next.
 
@@ -109,15 +108,16 @@ A 22-point miss on a paper's headline number (and that's against the low end of 
 | Paper's settings, 4-bit inference | 41.4% |
 | Same model, full-precision inference, as their prediction script runs it | 41.9% |
 | Released script's settings (rank 16, 25 epochs, batch 1), full precision | 42.3% |
+| Released script's settings and its prompt, full precision | 43.1% |
 | Split by individual step instead of by lifecycle | 43.8% |
 
 It barely rose. Running it at full precision, which is the bigger oven here, changed 42 of 1,181 answers, and the changes nearly cancelled out (p = 0.44). Their script's settings give it ten times as much practice, and it gained under a point (p = 0.33). Scoring isn't it either, since exact ID and the cosine rule agree to a tenth of a point. Leaving out the end-of-lifecycle steps doesn't help, since the retrain got 68% of those and 37% of the rest.
 
 The step-level split was my best guess. If you shuffle individual steps instead of whole lifecycles, 40% of test steps show up word for word in training, and a lookup that reads answers off longer training examples would score 75%. I figured that was where their extra points came from. It wasn't, though, since the model can't learn that trick. Their training script and mine both grade it only on its answer, never on the prompt. It got 43.8%, two points over the counter (p = 0.11).
 
-The twin split explains most of what's left. Picture the test as two piles of questions. In the first pile a near-copy of each question was in the study material, and at the script's settings the model got 85.1% of those. In the second pile it had never seen anything like them, and it got 25.4%. To reach 63.7% with the pile sizes this split has, it would need about 55% on the second pile, more than double what it got. A perfect score on the whole first pile would still leave it needing 49% on the second. On that pile my retrains land at 24% to 25%, and the two best counters at 26% and 29%.
+The twin split explains most of what's left. Picture the test as two piles of questions. In the first pile a near-copy of each question was in the study material, and at the script's settings the model got 85.1% of those. In the second pile it had never seen anything like them, and it got 25.4%. To reach 63.7% with the pile sizes this split has, it would need about 55% on the second pile, more than double what it got. A perfect score on the whole first pile would still leave it needing 49% on the second. On that pile my retrains land at 24% to 27%, and the two best counters at 26% and 29%.
 
-<!-- [6f] Prompt rerun pending. The released scripts send the technique list alone, without the paper's formatting rule. This is the last ingredient I can swap. If it lands near 42%: add one sentence ("Their exact prompt, without the formatting rule, got X%."), then change "settings, inference and scoring" in the "I can't call their 63.7% wrong" paragraph to "settings, prompt, inference and scoring". If it jumps toward 64%: the prompt was the cause, so rerun the twins-kept-together split with it and rewrite this section and the 6d table before publishing. -->
+The last ingredient I could swap was the prompt. Their released scripts send the technique list on its own, without the formatting rule the paper describes. With that exact prompt the model got 43.1%, under a point better than with the rule (p = 0.10).
 
 Two things are left that I can't check, and they're the ingredients I don't have.
 
@@ -125,7 +125,7 @@ The first is their split file. The paper says 450 lifecycles went to training an
 
 The second is the lifecycle count. The paper's 450 and 150 add up to 600, and the file in their repository has 694. Nobody says which 94 are extra or why, and the answer pushes the number in different directions. If they took duplicates out before splitting, their test had fewer twins than mine, which makes 63.7% even harder to explain. If they dropped very short or very long lifecycles, the mix of easy and hard steps changes in a way I can't predict from here. And if the file just grew after the paper was written, there's no picking their 600 back out of it. Every guess at which 94 to drop gives a different number, and none of them would be theirs.
 
-I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, inference and scoring and got 42%, with error bars that stop under 49% even when I resample whole lifecycle families. For 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
+I can't call their 63.7% wrong from here. What I can say is that I matched their released settings, prompt, inference and scoring and got 43%, with error bars that top out around 49% even when I resample whole lifecycle families. For 63.7% to hold, the model has to do something on unseen lifecycles that nothing I ran comes close to.
 
 None of this touches the twin result for my retrain, though. The drop from 41% to 24% happens inside one kitchen, with the same model, settings and scorer, and only the split changed. If my setup were broken it would flatten both puddings, not just the one where the twins were kept apart. What it can't tell you is how their 63.7% model would do. That model would have to be much better on the second pile than mine, and a model like that should lose less when the twins are kept apart. I'd like to see that run, and it's on my list of questions below.
 
@@ -166,7 +166,7 @@ Last time's list still applies. This paper adds a few:
 
 These lifecycles are technique lists that MITREtrieval extracted from written threat reports, replayed in order. Like Attack Flow, that's a reconstruction. The order is whatever the report and the extraction produced, and nobody timestamped it.
 
-My splits aren't theirs. I can say a random split of the released file puts 31% of test steps in a lifecycle training has already seen. I can't say their split did. The retrain is one seed. It matches their released settings, inference and scoring and still lands more than 20 points under their reported score, and "Mind the gap" is as far as I could chase that. <!-- [6f] add the prompt here once the rerun lands. --> The comparison inside the same pipeline is the part I'd stand behind.
+My splits aren't theirs. I can say a random split of the released file puts 31% of test steps in a lifecycle training has already seen. I can't say their split did. The retrain is one seed. It matches their released settings, prompt, inference and scoring and still lands more than 20 points under their reported score, and "Mind the gap" is as far as I could chase that. The comparison inside the same pipeline is the part I'd stand behind.
 
 Keeping twins together only catches exact copies, so I also chained lifecycles one technique apart into families and held each family out together. It barely moved anything. The counters shifted by under a point, and on the twins-kept-together run the model did no better on lifecycles with no close neighbor in training (24.3%) than it did overall. The 10.7% in the coverage table is mostly shared openings, the same first few techniques turning up at the start of unrelated lifecycles.
 
