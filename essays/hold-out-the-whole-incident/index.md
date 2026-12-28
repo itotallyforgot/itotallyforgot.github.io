@@ -126,6 +126,8 @@ Half the time the next tactic is in the top three, and all it took was counting.
 
 If I were wiring this into a SOC tomorrow, that's where I'd start. When an analyst confirms a step, show them the two or three tactics that usually come next and the detections you already have for each. Keep the top ten techniques around as a hunt checklist. That's a reading of which drawers attackers usually open next, a much humbler claim than predicting their next move, and you can explain every line of it to whoever asks. One caveat is that tactic labels are the report author's call, and ATT&CK files plenty of techniques under more than one tactic. Some of that agreement is analysts agreeing with each other.
 
+There's a second use for that same lookup I keep chewing on, deciding which quiet alerts deserve a second look, and I'll get to it later in this series.
+
 ## Your classifier has the same problem
 
 The trap isn't special to attack graphs, either. Security datasets are full of related things, like malware from the same family or phishing from the same campaign. A random split scatters those siblings across training and test, and the model gets graded on things it has already seen.
@@ -158,4 +160,4 @@ A bigger corpus, or a private one, could change the answer, and the paper's enri
 
 The code and full results are on GitHub at [apt-next-step](https://github.com/itotallyforgot/apt-next-step), and one command reproduces every table.
 
-Related: [Honest AI is the security mindset applied to AI engineering](/essays/honest-ai/) and [The Emperor's New Controls](/essays/instruction-is-not-a-control/).
+Next in this series: [Hold out the twins](/essays/hold-out-the-twins/).
