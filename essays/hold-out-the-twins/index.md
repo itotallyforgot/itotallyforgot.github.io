@@ -92,6 +92,10 @@ The number I care about most is the gap between the two splits, since both came 
 | Random split | 41.4% | 41.4% | 41.7% | 30.5% |
 | Twins kept together | 24.0% | 24.1% | 24.2% | 26.4% |
 
+![Grouped bars, top-1 accuracy. Retrained Gemma: random split 41.4 percent, twins kept together 24.0 percent. Longest matching history counter: 41.7 and 24.2 percent. Follower counter: 30.5 and 26.4 percent. A dashed line marks the paper's reported 63.7 percent.](/assets/img/hold-out-the-twins/retrain-twins.svg)
+
+*How to read it: each bar is the share of test steps a method got exactly right. Orange is a random split and grey keeps identical lifecycles on the same side. The model and the longest-history counter drop by almost the same amount once the twins stay together, and the follower barely moves. The dashed line is the score the paper reports.*
+
 The retrained model landed at 41.4% on the random split, nowhere near the paper's 63.7% and right on top of the longest-history counter at 41.7%. More on that gap in a minute.
 
 Keep the twins together and it fell to 24.0%, a 17.4-point drop, which is the counter's drop almost to the decimal. The follower lookup, one of the simplest things on the table, finished ahead of it at 26.4%. That's a small gap. A paired test on the 1,344 test steps puts it at p = 0.04. That test treats every step as independent, and steps from the same lifecycle aren't, so I reran it resampling whole families of related lifecycles instead of single steps. The follower still came out about 2 points ahead (p = 0.03). It's a small edge, and it held up. Exact ID and the cosine rule agreed within a tenth of a point on both splits, so the scoring question doesn't change anything here.
