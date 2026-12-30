@@ -104,6 +104,10 @@ So if instruction loses, what does building well look like? The design-patterns 
 
 These aren't a framework to buy. They're a direction. Take every control you care about and walk it from prompt to structure.
 
+![A four-step loop. Someone wishes the parts of a system could communicate more easily. A new technology makes it easy to connect everything. So many connections create bugs and security holes. A new technology makes it easy to wall things off in secure sandboxes, and the loop starts again.](/assets/img/instruction-is-not-a-control/xkcd-2044-sandboxing-cycle.png)
+
+*xkcd 2044, "Sandboxing Cycle," by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). Structure isn't a one-time fix. Every boundary eventually gets a request to punch a hole through it.*
+
 ## Where this goes, and what it does not fix
 
 The honest part: this isn't solved, and some of it may not be.
