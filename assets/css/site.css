@@ -227,6 +227,21 @@ td {
   margin: 0;
 }
 
+.series-nav {
+  margin-top: 3rem;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--accent);
+}
+
+.series-nav ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.series-nav [aria-current="page"] {
+  color: var(--muted);
+}
+
 .essay-footer-nav {
   display: flex;
   flex-wrap: wrap;
@@ -603,4 +618,22 @@ td {
   margin-top: 1rem;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.home-comic figure {
+  margin: 1rem 0 0;
+}
+
+.home-comic img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.home-comic figcaption {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.92rem;
 }

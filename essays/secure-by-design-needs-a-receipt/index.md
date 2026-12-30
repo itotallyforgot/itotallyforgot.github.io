@@ -4,6 +4,9 @@ title: "Secure by design needs a receipt"
 description: "A security-practitioner argument for guided design, local gates, and signed receipts before AI-assisted implementation hardens around weak choices."
 date: 2026-05-20
 last_updated: 2026-06-10
+series: "Honest AI"
+series_part: 2
+summary: "A security-practitioner argument for guided design, local gates, and signed receipts before AI-assisted implementation hardens around weak choices."
 ---
 
 Secure by design needs a receipt.
