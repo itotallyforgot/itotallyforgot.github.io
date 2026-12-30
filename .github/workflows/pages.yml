@@ -39,6 +39,10 @@ jobs:
         with:
           source: ./
           destination: ./_site
+      - name: Test the site checker
+        run: python3 -m unittest discover tests
+      - name: Check every essay is linked and every internal link resolves
+        run: python3 scripts/check_site.py --source . _site
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
 
