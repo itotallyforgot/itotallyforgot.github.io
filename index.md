@@ -59,7 +59,7 @@ main_class: home-shell
   <section class="home-section home-comic" aria-label="Why the test set stays sealed">
     <h2>Why the test set stays sealed</h2>
     <figure>
-      <img src="/assets/img/home/xkcd-882-significant.png" width="420" alt="A comic in many panels. Someone claims jelly beans cause acne, and scientists find no link. Told it might be one color, they test twenty colors one at a time and find no link for each, except green, which shows a link at p under 0.05. A newspaper front page then announces that green jelly beans are linked to acne with 95 percent confidence." loading="lazy">
+      <a href="/assets/img/home/xkcd-882-significant.png"><img src="/assets/img/home/xkcd-882-significant.png" width="420" alt="A comic in many panels. Someone claims jelly beans cause acne, and scientists find no link. Told it might be one color, they test twenty colors one at a time and find no link for each, except green, which shows a link at p under 0.05. A newspaper front page then announces that green jelly beans are linked to acne with 95 percent confidence." loading="lazy"></a>
       <figcaption><a href="https://xkcd.com/882/">xkcd 882, "Significant"</a> by Randall Munroe (<a href="https://xkcd.com/license.html">CC BY-NC 2.5</a>). Test enough jelly bean colors and one of them will look significant. It's the same reason my breach chains get run once, at the very end, after everything else is frozen.</figcaption>
     </figure>
   </section>

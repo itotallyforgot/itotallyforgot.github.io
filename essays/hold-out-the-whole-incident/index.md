@@ -50,7 +50,7 @@ This is the chart that reframed the whole project for me. Fewer than one in ten 
 
 The big grey middle is the part I cared about most. The model knows both techniques but has never seen them together. That's exactly the situation embeddings are supposed to handle well, since they can place two techniques close to each other without ever observing the pair. It's also the situation where I'd expect a simple popularity list to be tough to improve on.
 
-![A grid of panels, one per US election year, each stating a rule such as no one without false teeth has become president, each broken by the next election.](/assets/img/hold-out-the-whole-incident/xkcd-1122-electoral-precedent.png){: width="420"}
+[![A grid of panels, one per US election year, each stating a rule such as no one without false teeth has become president, each broken by the next election.](/assets/img/hold-out-the-whole-incident/xkcd-1122-electoral-precedent.png){: width="420"}](/assets/img/hold-out-the-whole-incident/xkcd-1122-electoral-precedent.png)
 
 *[xkcd 1122, "Electoral Precedent"](https://xkcd.com/1122/) by Randall Munroe ([CC BY-NC 2.5](https://xkcd.com/license.html)). Every "no one has ever" rule holds right up until the next election, and attack sequences behave about the same way.*
 
