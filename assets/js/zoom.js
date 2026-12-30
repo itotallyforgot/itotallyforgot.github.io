@@ -1,5 +1,6 @@
-// Click to enlarge any essay or front-page image that is shown smaller than
-// its real size. Self-hosted so it fits the site's script-src 'self' policy.
+// Click to enlarge every essay and front-page image (comics, charts), whatever
+// size it is shown at. Self-hosted so it fits the site's script-src 'self' policy.
+// scripts/check_site.py fails the build if a page with such images lacks this script.
 (function () {
   var lastFocus = null;
 
@@ -40,18 +41,11 @@
     close.focus();
   }
 
-  function mark(img) {
-    if (img.naturalWidth > img.clientWidth + 8) {
-      img.classList.add("zoomable");
-      img.tabIndex = 0;
-      img.setAttribute("role", "button");
-      img.title = "Click to enlarge";
-    }
-  }
-
   document.querySelectorAll(".essay-page article img, .home-comic img").forEach(function (img) {
-    if (img.complete) mark(img);
-    else img.addEventListener("load", function () { mark(img); });
+    img.classList.add("zoomable");
+    img.tabIndex = 0;
+    img.setAttribute("role", "button");
+    img.title = "Click to enlarge";
   });
 
   function trigger(img, e) {
