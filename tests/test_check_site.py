@@ -88,6 +88,32 @@ class CheckSite(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("part", r.stdout.lower())
 
+    def _image_page(self, root, with_script):
+        site = build(root, {"a": essay_md("A", "2026-01-01")}, ["/essays/a/"], ["/essays/a/"])
+        (site / "assets" / "img").mkdir(parents=True)
+        (site / "assets" / "img" / "c.png").write_bytes(b"png")
+        (site / "assets" / "js").mkdir(parents=True)
+        (site / "assets" / "js" / "zoom.js").write_text("//", encoding="utf-8")
+        script = '<script src="/assets/js/zoom.js" defer></script>' if with_script else ""
+        (site / "essays" / "a" / "index.html").write_text(
+            f'<html><main class="essay-page"><article><img src="/assets/img/c.png" alt="c"></article></main>{script}</html>',
+            encoding="utf-8")
+
+    def test_fails_when_page_with_images_lacks_zoom(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._image_page(root, with_script=False)
+            r = run(root)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("zoom", r.stdout)
+
+    def test_passes_when_page_with_images_loads_zoom(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._image_page(root, with_script=True)
+            r = run(root)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
