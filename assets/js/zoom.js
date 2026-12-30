@@ -3,7 +3,7 @@
 (function () {
   var lastFocus = null;
 
-  function open(src, alt) {
+  function open(src, alt, naturalWidth) {
     var overlay = document.createElement("div");
     overlay.className = "zoom-overlay";
     overlay.setAttribute("role", "dialog");
@@ -18,6 +18,8 @@
     var img = document.createElement("img");
     img.src = src;
     img.alt = alt || "";
+    // Small comics stay hard to read at 1:1, so scale up to the window, at most 2x.
+    if (naturalWidth) img.style.width = Math.round(Math.min(window.innerWidth * 0.95, naturalWidth * 2)) + "px";
 
     overlay.appendChild(close);
     overlay.appendChild(img);
@@ -55,7 +57,7 @@
   function trigger(img, e) {
     e.preventDefault();
     lastFocus = img;
-    open(img.currentSrc || img.src, img.alt);
+    open(img.currentSrc || img.src, img.alt, img.naturalWidth);
   }
   document.addEventListener("click", function (e) {
     var img = e.target.closest && e.target.closest("img.zoomable");
